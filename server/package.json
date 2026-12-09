@@ -1,0 +1,16 @@
+{
+  "name": "growmyfeed-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev ../web",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250901.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "wrangler": "^3.114.0"
+  }
+}

@@ -1,0 +1,26 @@
+# Cron worker for scheduled posts (see server/README.md). Not deployed with the Pages project.
+# Secrets are never written here. Set them with `wrangler secret put <NAME>` from this folder:
+# TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, SCHEDULE_KEY_<id>, SCHEDULE_REF_KEY, LICENSE_ALLOWLIST (if used).
+name = "growmyfeed-worker"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+# Same bucket and database as the Pages project (growmyfeed-auth).
+[[r2_buckets]]
+binding = "POSTS"
+bucket_name = "growmyfeed-posts"
+
+# Uncomment with the id printed by `wrangler d1 create growmyfeed-jobs` (the same id as in web/wrangler.toml).
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "growmyfeed-jobs"
+# database_id = "<id>"
+
+[vars]
+SCHEDULE_KEY_ACTIVE = "k1"          # same value as on the Pages project
+PUBLIC_ORIGIN = "https://growmyfeed-auth.pages.dev"
+# DODO_LICENSE_BASE = "https://live.dodopayments.com"   # same as on the Pages project
+# MAX_JOBS_PER_RUN = "5"

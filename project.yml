@@ -1,0 +1,82 @@
+name: GrowMyFeed
+options:
+  bundleIdPrefix: app.growmyfeed
+  deploymentTarget:
+    macOS: "15.4"
+  createIntermediateGroups: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "15.4"
+    ENABLE_HARDENED_RUNTIME: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.0
+targets:
+  GrowMyFeed:
+    type: application
+    platform: macOS
+    sources:
+      - App
+      - Shared
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: GrowMyFeed
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.productivity
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUScheduledCheckInterval: 86400
+        SUEnableSystemProfiling: false
+    entitlements:
+      path: App/GrowMyFeed.entitlements
+      properties: {}
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.growmyfeed
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: gmf
+        embed: true
+        copy:
+          destination: executables
+      - package: Sparkle
+  gmf:
+    type: tool
+    platform: macOS
+    sources:
+      - CLI
+      - Shared
+    settings:
+      base:
+        PRODUCT_NAME: gmf
+        PRODUCT_BUNDLE_IDENTIFIER: app.growmyfeed.gmf
+  GrowMyFeedTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - Tests
+      - Shared
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: app.growmyfeed.tests
+schemes:
+  GrowMyFeed:
+    build:
+      targets:
+        GrowMyFeed: all
+        gmf: all
+    test:
+      targets: [GrowMyFeedTests]

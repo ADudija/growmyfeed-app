@@ -1,0 +1,10 @@
+.DS_Store
+build/
+DerivedData/
+*.xcodeproj/
+.noindex/
+build.noindex/
+Config/Secrets.xcconfig
+screenshots.noindex/
+.claude/
+.wrangler/

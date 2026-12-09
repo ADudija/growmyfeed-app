@@ -1,0 +1,24 @@
+name = "growmyfeed-auth"
+pages_build_output_dir = "."
+compatibility_date = "2025-09-01"
+
+# Pictures for Instagram and TikTok to fetch. A lifecycle rule deletes them after 1 day (see server/README.md).
+[[r2_buckets]]
+binding = "POSTS"
+bucket_name = "growmyfeed-posts"
+
+# Secrets are never written here: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, IG_APP_ID, IG_APP_SECRET
+# are set with `wrangler pages secret put <NAME> --project-name growmyfeed-auth`.
+#
+# Optional, not secret: TikTok's URL-prefix verification file for the picture address.
+# [vars]
+# TIKTOK_VERIFY_FILE = "tiktokAbC123.txt"
+# TIKTOK_VERIFY_CONTENT = "tiktok-developers-site-verification=AbC123"
+
+# Scheduled posts (see server/README.md). Uncomment with the id printed by `wrangler d1 create growmyfeed-jobs`.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "growmyfeed-jobs"
+# database_id = "<id>"
+# migrations_dir = "migrations"
+# Secrets: SCHEDULE_KEY_<id> (32 random bytes, base64). Variable: SCHEDULE_KEY_ACTIVE = "<id>".

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Back to GrowMyFeed</title>
+<meta name="robots" content="noindex">
+<style>:root{color-scheme:dark}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0B0B0B;color:#F2F2F2;font:16px -apple-system,system-ui,sans-serif;text-align:center;padding:16px}a{color:#4ADE80}</style>
+</head><body>
+<div><h1 style="font-size:22px">Returning to GrowMyFeed…</h1>
+<p id="msg">If nothing happens, <a id="open" href="#">open GrowMyFeed</a>.</p></div>
+<script>
+// Passes the sign-in answer (code, state or error) to the app. Nothing is stored or sent anywhere else.
+var target = "growmyfeed://oauth/tiktok" + window.location.search;
+document.getElementById("open").href = target;
+window.location.replace(target);
+</script>
+</body></html>

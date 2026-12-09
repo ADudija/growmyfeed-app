@@ -1,0 +1,10 @@
+// Shared build settings. Secrets.xcconfig is git-ignored and optional: a missing file still builds.
+// "//" starts a comment in an xcconfig, so a URL is written https:/$()/host/path.
+//
+// Updates (Sparkle). Both empty = the updater stays off: no checks, no alerts, the app runs as usual.
+// SPARKLE_PUBLIC_KEY: the EdDSA public key (base64) printed by Sparkle's `generate_keys`. Put it in Secrets.xcconfig.
+// SPARKLE_FEED_URL: where appcast.xml is published, e.g. https:/$()/growmyfeed.app/appcast.xml (scripts/release/release.sh passes it).
+SPARKLE_PUBLIC_KEY = xchF3RiALWxwjqMwkns0o5gbidFWaF9gJNEnEDXEP88=
+SPARKLE_FEED_URL = https:/$()/github.com/ADudija/growmyfeed-app/releases/latest/download/appcast.xml
+
+#include? "Secrets.xcconfig"
