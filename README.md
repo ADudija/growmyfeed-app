@@ -8,6 +8,8 @@
 
 A native macOS app that turns your own AI agent into a content studio for TikTok and Instagram slideshows.
 
+**🌐 [adudija.github.io/growmyfeed-app](https://adudija.github.io/growmyfeed-app/)**
+
 [![Download](https://img.shields.io/badge/Download-latest%20release-D97757?style=for-the-badge&logo=apple&logoColor=white)](../../releases/latest)
 &nbsp;
 ![macOS 15.4+](https://img.shields.io/badge/macOS-15.4%2B-111?style=for-the-badge&logo=apple)
