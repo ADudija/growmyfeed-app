@@ -20,6 +20,23 @@ A native macOS app that turns your own AI agent into a content studio for TikTok
 
 ---
 
+<p align="center">
+  <img src=".github/screens/swipe.png" alt="Swipe through drafts your agent made" width="900">
+</p>
+
+## 📸 A look inside
+
+<table>
+<tr>
+<td width="50%"><img src=".github/screens/ask.png" alt="Ask your agent for posts in Magic"><br><sub><b>Magic</b> · ask your agent for posts, keep or skip each one</sub></td>
+<td width="50%"><img src=".github/screens/edit.png" alt="Edit any slide"><br><sub><b>Edit</b> · change words, style, position and pictures</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src=".github/screens/settings-Agent.png" alt="Pick your agent"><br><sub><b>Your agent</b> · Claude Code, Codex, OpenClaw or Hermes</sub></td>
+<td width="50%"><img src=".github/screens/settings-Feedback.png" alt="Send feedback"><br><sub><b>Feedback</b> · ideas and bug reports straight from the app</sub></td>
+</tr>
+</table>
+
 ## ✨ What it does
 
 | | |
