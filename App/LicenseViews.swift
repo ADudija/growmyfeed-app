@@ -16,7 +16,6 @@ struct LicensePanel: View {
                 entry
                 stateView
             }
-            buy
             Text("The key is checked once with our server, then works offline. Nothing else is sent.")
                 .font(.gmfCallout).foregroundStyle(Brand.muted)
         }
@@ -121,18 +120,6 @@ struct LicensePanel: View {
         }
         .padding(.horizontal, Space.m).frame(minHeight: Metric.large)
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(Brand.line))
-    }
-
-    private var buy: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                Text("€99").font(.gmfTitle)
-                Text("once · all updates · 2 Macs · 14-day refund").font(.gmfCallout).foregroundStyle(Brand.muted)
-            }
-            Spacer()
-            Button("Buy a license") {}.buttonStyle(.gmf).disabled(true).help("Checkout opens here once the shop is live.")
-        }
-        .card()
     }
 }
 

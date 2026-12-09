@@ -75,7 +75,7 @@ struct SettingsView: View {
             }
         case .shortcuts: ShortcutsPane()
         case .license:
-            SettingsSection("License", "One payment, yours to keep.") {
+            SettingsSection("License", nil) {
                 LicenseSettingsPane().padding(Space.l)
             }
         case .feedback: FeedbackSettings()

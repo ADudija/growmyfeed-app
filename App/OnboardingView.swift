@@ -231,7 +231,7 @@ struct OnboardingView: View {
 
     private var licenseStep: some View {
         StepLayout(eyebrow: Self.eyebrow(7), title: model.license.isActivated ? "You're all set" : "Unlock GrowMyFeed",
-                   lede: "One payment, yours to keep. No account: paste the key from your receipt email.") {
+                   lede: "No account needed: paste your license key.") {
             LicensePanel(key: $licenseKey)
         } visual: {
             LicenseCardVisual(key: licenseKey)
