@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The license screen no longer shows a price.
+- Feedback from Settings now reaches us.
+
 ## 0.1.0
 
 - First public release.

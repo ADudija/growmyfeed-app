@@ -5,6 +5,18 @@
     <link>https://github.com/ADudija/growmyfeed-app/releases/latest/download/appcast.xml</link>
     <description>GrowMyFeed updates</description>
     <item>
+      <title>Version 0.1.1</title>
+      <pubDate>Wed, 09 Dec 2026 17:18:28 +0000</pubDate>
+      <sparkle:version>202612091808</sparkle:version>
+      <sparkle:shortVersionString>0.1.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>The license screen no longer shows a price.</li><li>Feedback from Settings now reaches us.</li></ul>]]></description>
+      <enclosure url="https://github.com/ADudija/growmyfeed-app/releases/download/v0.1.1/GrowMyFeed-0.1.1.dmg" length="8617180" type="application/octet-stream" sparkle:edSignature="ogLio1PWA8l05OdhIwB18kfphQPwrr3FI8lUPi/65LgruEKj8F7dG+sDhCjwrwhW1KTTB/fY10Atp3Hi8XLtCg=="/>
+      <sparkle:deltas>
+        <enclosure url="https://github.com/ADudija/growmyfeed-app/releases/download/v0.1.1/GrowMyFeed-0.1.1-from-202612091626.delta" sparkle:deltaFrom="202612091626" length="748834" type="application/octet-stream" sparkle:edSignature="CF613c5Pqi2nzkrys20s8LJPc8PQETbHPYuo2H7chkmuv3AoLhzTjrzm8dNN1NrIrrso+CTasw6jKAwkTQpPDg=="/>
+      </sparkle:deltas>
+    </item>
+    <item>
       <title>Version 0.1.0</title>
       <pubDate>Wed, 09 Dec 2026 16:22:09 +0000</pubDate>
       <sparkle:version>202612091626</sparkle:version>
