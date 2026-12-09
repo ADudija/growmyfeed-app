@@ -45,7 +45,12 @@ export function fakeBucket() {
       const bytes = typeof v === "string" ? new TextEncoder().encode(v) : v;
       return v ? { size: bytes!.length, body: v, async json() { return JSON.parse(typeof v === "string" ? v : new TextDecoder().decode(v)); } } : null;
     },
-    async list(o: { prefix?: string }) { return { objects: [...store.keys()].filter((k) => k.startsWith(o.prefix ?? "")).map((key) => ({ key })), truncated: false }; },
+    async list(o: { prefix?: string; limit?: number; cursor?: string }) {
+      const all = [...store.keys()].filter((k) => k.startsWith(o.prefix ?? "")).sort().filter((k) => !o.cursor || k > o.cursor);
+      const page = all.slice(0, o.limit ?? 1000);
+      const truncated = all.length > page.length;
+      return { objects: page.map((key) => ({ key })), truncated, cursor: truncated ? page[page.length - 1] : undefined };
+    },
   };
 }
 

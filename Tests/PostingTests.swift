@@ -60,6 +60,11 @@ final class PostingTests: XCTestCase {
         let t = MockTransport { _ in (#"{"url":"https://p.example/i/x.jpg"}"#, 201) }
         _ = try await WorkerImageHost(server: server, transport: t).upload(Data("x".utf8), key: "k", contentType: "image/jpeg")
         XCTAssertEqual(t.requests[0].value(forHTTPHeaderField: "X-License-Key"), "GMF-TEST-TEST-TEST")
+        XCTAssertNil(t.requests[0].value(forHTTPHeaderField: "X-License-Instance"))
+        try Data(#"{"licenseKey":"GMF-TEST-TEST-TEST","licenseInstance":"ins_1"}"#.utf8).write(to: tmp.appendingPathComponent("settings.json"))
+        let t2 = MockTransport { _ in (#"{"url":"https://p.example/i/x.jpg"}"#, 201) }
+        _ = try await WorkerImageHost(server: ServerConfig.load(root: tmp), transport: t2).upload(Data("x".utf8), key: "k", contentType: "image/jpeg")
+        XCTAssertEqual(t2.requests[0].value(forHTTPHeaderField: "X-License-Instance"), "ins_1")
         let refused = MockTransport { _ in (#"{"error":"A GrowMyFeed license is needed for this."}"#, 402) }
         do { _ = try await WorkerImageHost(server: server, transport: refused).upload(Data(), key: "k", contentType: "image/jpeg"); XCTFail() }
         catch { XCTAssertTrue("\(error)".contains("license is needed")) }

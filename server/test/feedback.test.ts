@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Env, handle } from "../../web/functions/_lib/core";
-import { FEEDBACK_PER_HOUR } from "../../web/functions/_lib/feedback";
+import { FEEDBACK_PER_DAY_GLOBAL, FEEDBACK_PER_HOUR } from "../../web/functions/_lib/feedback";
 import { counters, fakeBucket } from "./helpers";
 
 const base = "https://growmyfeed-auth.pages.dev";
@@ -41,7 +41,7 @@ describe("feedback", () => {
     expect((await handle(post({ kind: "bug", message: "It crashed when I tapped Make" }), s.env, s.c, NOW)).status).toBe(201);
   });
 
-  it("limits to 5 an hour per IP", async () => {
+  it("limits to 3 an hour per IP", async () => {
     const s = setup();
     for (let i = 0; i < FEEDBACK_PER_HOUR; i++) expect((await handle(post(ok), s.env, s.c, NOW)).status).toBe(201);
     expect((await handle(post(ok), s.env, s.c, NOW)).status).toBe(429);
@@ -49,16 +49,26 @@ describe("feedback", () => {
     expect((await handle(post(ok), s.env, s.c, NOW + 3_600_000)).status).toBe(201);
   });
 
-  it("lists newest first, only with the admin secret", async () => {
+  it("caps all feedback at 50 a day", async () => {
     const s = setup();
-    await handle(post({ ...ok, message: "first message here" }), s.env, s.c, NOW);
-    await handle(post({ ...ok, message: "second message here" }), s.env, s.c, NOW + 1000);
-    const get = (h: Record<string, string>) => handle(new Request(base + "/admin/feedback", { headers: h }), s.env, s.c, NOW);
+    for (let i = 0; i < FEEDBACK_PER_DAY_GLOBAL; i++) expect((await handle(post(ok, `10.0.0.${i}`), s.env, s.c, NOW)).status).toBe(201);
+    expect((await handle(post(ok, "10.9.9.9"), s.env, s.c, NOW)).status).toBe(429);
+    expect((await handle(post(ok, "10.9.9.9"), s.env, s.c, NOW + 86_400_000)).status).toBe(201);
+  });
+
+  it("lists only with the admin secret, 100 at a time with a cursor", async () => {
+    const s = setup();
+    for (let i = 0; i < 101; i++) s.env.POSTS.store.set(`feedback/2026-01-01T00:00:${String(i).padStart(3, "0")}-x.json`, JSON.stringify({ message: "m" + i }));
+    const get = (h: Record<string, string>, q = "") => handle(new Request(base + "/admin/feedback" + q, { headers: h }), s.env, s.c, NOW);
     expect((await get({})).status).toBe(404);
     expect((await get({ "X-Admin-Secret": "wrong" })).status).toBe(404);
     const r = await get({ "X-Admin-Secret": "admin-pw" });
     expect(r.status).toBe(200);
-    const { items } = (await r.json()) as { items: { message: string }[] };
-    expect(items.map((i) => i.message)).toEqual(["second message here", "first message here"]);
+    const first = (await r.json()) as { items: { message: string }[]; cursor: string | null };
+    expect(first.items).toHaveLength(100);
+    expect(first.cursor).toBeTruthy();
+    const second = (await (await get({ "X-Admin-Secret": "admin-pw" }, "?cursor=" + encodeURIComponent(first.cursor!))).json()) as { items: { message: string }[]; cursor: string | null };
+    expect(second.items.map((i) => i.message)).toEqual(["m100"]);
+    expect(second.cursor).toBeNull();
   });
 });

@@ -209,6 +209,7 @@ XML
 if [ $MODE = dry ]; then
   echo "[dry-run] appcast item that would be added:"; cat "$ITEM"
 else
+  mkdir -p "$(dirname "$APPCAST")"
   [ -f "$APPCAST" ] || cat > "$APPCAST" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">

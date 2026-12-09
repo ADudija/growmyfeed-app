@@ -4,25 +4,34 @@ import Foundation
 public struct ServerConfig: Equatable, Sendable {
     public static let defaultBase = "https://growmyfeed-auth.pages.dev"
     public let base: String
-    /// Sent as X-License-Key on sign-in, refresh and upload.
+    /// Sent as X-License-Key (and X-License-Instance when known) on sign-in, refresh and upload.
     public var licenseKey: String?
+    /// This Mac's activation id, sent as X-License-Instance so a copied key alone does not pass.
+    public var licenseInstance: String?
 
-    public init(base: String = ServerConfig.defaultBase, licenseKey: String? = nil) {
+    public init(base: String = ServerConfig.defaultBase, licenseKey: String? = nil, licenseInstance: String? = nil) {
         self.base = base.hasSuffix("/") ? String(base.dropLast()) : base
         self.licenseKey = licenseKey
+        self.licenseInstance = licenseInstance
     }
 
     /// settings.json "server" overrides the address for testing (https, or http on this Mac).
     public static func load(root: URL) -> ServerConfig {
         let json = (try? Data(contentsOf: root.appendingPathComponent("settings.json"))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
         let key = (json?["licenseKey"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let instance = (json?["licenseInstance"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         // Only a server on this Mac may replace the real one (testing); anything else could steal tokens and the license key.
         guard let s = json?["server"] as? String, let u = URL(string: s), let host = u.host,
-              ["http", "https"].contains(u.scheme ?? ""), ["localhost", "127.0.0.1"].contains(host) else { return ServerConfig(licenseKey: key) }
-        return ServerConfig(base: s, licenseKey: key)
+              ["http", "https"].contains(u.scheme ?? ""), ["localhost", "127.0.0.1"].contains(host) else { return ServerConfig(licenseKey: key, licenseInstance: instance) }
+        return ServerConfig(base: s, licenseKey: key, licenseInstance: instance)
     }
 
-    var licenseHeaders: [String: String] { licenseKey.map { ["X-License-Key": $0] } ?? [:] }
+    var licenseHeaders: [String: String] {
+        guard let key = licenseKey else { return [:] }
+        var h = ["X-License-Key": key]
+        if let instance = licenseInstance { h["X-License-Instance"] = instance }
+        return h
+    }
 
     public func url(_ path: String) -> String { base + path }
 }

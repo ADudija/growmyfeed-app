@@ -1,9 +1,12 @@
 // In-app feedback: stored as R2 objects under feedback/. The message and email are never logged.
-// The feedback/ prefix must never get a lifecycle rule (see server/README.md).
+// The feedback/ prefix expires after 365 days (R2 lifecycle rule, see server/README.md).
 
 import type { CounterStore, Env } from "./core";
+import { burstLimited } from "./limits";
 
-export const FEEDBACK_PER_HOUR = 5;
+export const FEEDBACK_PER_HOUR = 3;
+export const FEEDBACK_PER_DAY_GLOBAL = 50;
+export const FEEDBACK_PAGE = 100;
 export const FEEDBACK_MIN = 10;
 export const FEEDBACK_MAX = 4000;
 const KINDS = ["idea", "bug", "other"];
@@ -35,9 +38,14 @@ export async function handleFeedback(req: Request, env: Env, counters: CounterSt
 
   const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
   const key = `fb/${encodeURIComponent(ip)}/${Math.floor(now / 3_600_000)}`;
+  if (await burstLimited(env.RL_FEEDBACK, `fb/${ip}`)) return fail(429, "too many messages, try again later");
   const used = await counters.get(key);
   if (used >= FEEDBACK_PER_HOUR) return fail(429, "too many messages, try again later");
+  const dayKey = `fb/all/${Math.floor(now / 86_400_000)}`;
+  const today = await counters.get(dayKey);
+  if (today >= FEEDBACK_PER_DAY_GLOBAL) return fail(429, "too many messages today, try again tomorrow");
   await counters.set(key, used + 1, 3600);
+  await counters.set(dayKey, today + 1, 86_400);
 
   const record = { kind, message, email, appVersion: meta(b.appVersion), osVersion: meta(b.osVersion), model: meta(b.model), receivedAt: new Date(now).toISOString() };
   const objectKey = `feedback/${record.receivedAt}-${crypto.randomUUID()}.json`;
@@ -45,16 +53,10 @@ export async function handleFeedback(req: Request, env: Env, counters: CounterSt
   return json({ ok: true }, 201);
 }
 
-/// The newest 100 messages. Keys start with an ISO timestamp, so the listing sorts oldest first; take the tail.
-export async function listFeedback(env: Env): Promise<Response> {
-  const keys: string[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await env.POSTS.list({ prefix: "feedback/", cursor });
-    keys.push(...page.objects.map((o) => o.key));
-    cursor = page.truncated ? page.cursor : undefined;
-  } while (cursor);
-  const newest = keys.sort().slice(-100).reverse();
-  const items = await Promise.all(newest.map(async (k) => (await (await env.POSTS.get(k))?.json()) ?? null));
-  return json({ items: items.filter(Boolean) });
+/// One page of up to 100 messages, oldest first (keys start with an ISO timestamp). Pass the returned
+/// cursor back for the next page; never a full scan.
+export async function listFeedback(env: Env, cursor: string | null = null): Promise<Response> {
+  const page = await env.POSTS.list({ prefix: "feedback/", limit: FEEDBACK_PAGE, cursor: cursor || undefined });
+  const items = await Promise.all(page.objects.map(async (o) => (await (await env.POSTS.get(o.key))?.json()) ?? null));
+  return json({ items: items.filter(Boolean), cursor: page.truncated ? page.cursor : null });
 }

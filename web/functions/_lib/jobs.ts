@@ -5,8 +5,9 @@
 
 import { activeKeyId, KeyEnv, open, reseal, seal } from "./envelope";
 import type { CounterStore } from "./core";
+import { burstLimited, LimitEnv, readLimited } from "./limits";
 
-export interface JobsEnv extends KeyEnv {
+export interface JobsEnv extends KeyEnv, LimitEnv {
   DB?: D1Database;
   POSTS: R2Bucket;
   /// Secret for deriving account references.
@@ -355,16 +356,19 @@ async function rotated(req: Request, env: JobsEnv, db: D1Database, ref: string):
   }
 }
 
-async function uploadImage(req: Request, env: JobsEnv, jobID: string, name: string, counters: CounterStore, now: number): Promise<Response> {
+async function uploadImage(req: Request, env: JobsEnv, db: D1Database, jobID: string, name: string, counters: CounterStore, now: number): Promise<Response> {
+  // Pictures are uploaded before the job is created; once it exists, only its owner may add to it.
+  if ((await loadRow(db, jobID)) && !(await ownedRow(req, db, jobID))) return fail(404, "no such job");
   const type = (req.headers.get("Content-Type") ?? "").split(";")[0].trim().toLowerCase();
   if (type !== "image/jpeg") return fail(415, "JPEG only");
   if (Number(req.headers.get("Content-Length") ?? "0") > MAX_UPLOAD_BYTES) return fail(413, "too large (8 MB at most)");
   const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
   const rl = `rl/sched/${encodeURIComponent(ip)}/${Math.floor(now / 3_600_000)}`;
+  if (await burstLimited(env.RL_SCHEDULED_UPLOAD, `sched/${ip}`)) return fail(429, "too many uploads, try again later");
   const used = await counters.get(rl);
   if (used >= SCHEDULED_UPLOADS_PER_HOUR) return fail(429, "too many uploads, try again later");
-  const bytes = new Uint8Array(await req.arrayBuffer());
-  if (bytes.length > MAX_UPLOAD_BYTES) return fail(413, "too large (8 MB at most)");
+  const bytes = await readLimited(req, MAX_UPLOAD_BYTES);
+  if (!bytes) return fail(413, "too large (8 MB at most)");
   if (!(bytes.length > 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)) return fail(415, "JPEG only");
   const key = `scheduled/${jobID}/${name}.jpg`;
   if (await env.POSTS.head(key)) return fail(409, "already exists");
@@ -391,7 +395,7 @@ export async function handleJobs(req: Request, url: URL, env: JobsEnv, counters:
   }
 
   const img = JOB_IMAGE_PATH.exec(path);
-  if (img) return req.method === "PUT" ? uploadImage(req, env, img[1], img[2], counters, now) : fail(405, "method not allowed");
+  if (img) return req.method === "PUT" ? uploadImage(req, env, db, img[1], img[2], counters, now) : fail(405, "method not allowed");
 
   const m = JOB_PATH.exec(path);
   if (!m) return fail(404, "not found");

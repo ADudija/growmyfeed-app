@@ -3,6 +3,7 @@
 
 import { handleFeedback, listFeedback } from "./feedback";
 import { adminAllowed, adminRotate, handleJobs, JobsEnv, syncRotation } from "./jobs";
+import { burstLimited, readLimited } from "./limits";
 
 export interface Env extends JobsEnv {
   POSTS: R2Bucket;
@@ -13,6 +14,8 @@ export interface Env extends JobsEnv {
   /// Comma-separated license keys accepted besides the test key.
   LICENSE_ALLOWLIST?: string;
   ALLOW_TEST_LICENSE?: string;
+  /// "1": Dodo licenses also need X-License-Instance (the Mac's activation). Unset: a missing one is accepted (0.1.0 clients).
+  REQUIRE_LICENSE_INSTANCE?: string;
   /// Dodo Payments host for license checks, e.g. https://live.dodopayments.com. Unset: only the allowlist works.
   DODO_LICENSE_BASE?: string;
   TIKTOK_VERIFY_FILE?: string;
@@ -71,7 +74,11 @@ async function sha256Hex(text: string): Promise<string> {
 
 /// Whether this license key may use the server: the allowlist and test key first, then Dodo's validate
 /// endpoint (public, no API key). Answers are cached briefly; an unreachable Dodo counts as "no" and is not cached.
-export async function licenseOK(env: Env, key: string | null, counters: CounterStore = cacheCounters, ip = "unknown", now = Date.now()): Promise<boolean | "limited"> {
+///
+/// With an activation instance id, Dodo is asked about that Mac's seat, so a key shared without its activation fails.
+/// Without one it is accepted unless REQUIRE_LICENSE_INSTANCE=1 and enforceInstance (the worker passes false:
+/// its jobs were checked with the Mac's instance when they were created).
+export async function licenseOK(env: Env, key: string | null, counters: CounterStore = cacheCounters, ip = "unknown", now = Date.now(), instance: string | null = null, enforceInstance = true): Promise<boolean | "limited"> {
   if (!key) return false;
   const trimmed = key.replace(/\s+/g, "");
   if (!trimmed) return false;
@@ -81,12 +88,16 @@ export async function licenseOK(env: Env, key: string | null, counters: CounterS
   if ((env.LICENSE_ALLOWLIST ?? "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean).includes(k)) return true;
   const base = env.DODO_LICENSE_BASE?.replace(/\/+$/, "");
   if (!base || trimmed.length > 200) return false;
+  const inst = instance?.trim() || null;
+  if (inst && inst.length > 200) return false;
+  if (!inst && enforceInstance && env.REQUIRE_LICENSE_INSTANCE === "1") return false;
 
-  const cacheKey = "license-" + (await sha256Hex(trimmed));
+  const cacheKey = "license-" + (await sha256Hex(inst ? trimmed + "\n" + inst : trimmed));
   const cached = await counters.get(cacheKey).catch(() => 0);
   if (cached === 1) return true;
   // Misses per IP are capped before Dodo is asked, so the server can't be used to guess keys.
   const rlKey = `rl/lic/${encodeURIComponent(ip)}/${Math.floor(now / (LICENSE_WINDOW_SECONDS * 1000))}`;
+  if (await burstLimited(env.RL_LICENSE, `lic/${ip}`)) return "limited";
   const misses = await counters.get(rlKey).catch(() => 0);
   if (misses >= LICENSE_MISSES_PER_WINDOW) return "limited";
   const miss = async () => { await counters.set(rlKey, misses + 1, LICENSE_WINDOW_SECONDS).catch(() => {}); return false as const; };
@@ -95,7 +106,7 @@ export async function licenseOK(env: Env, key: string | null, counters: CounterS
     const res = await fetch(base + "/licenses/validate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ license_key: trimmed }),
+      body: JSON.stringify(inst ? { license_key: trimmed, license_key_instance_id: inst } : { license_key: trimmed }),
     });
     if (res.ok) {
       const j = (await res.json().catch(() => ({}))) as { valid?: unknown };
@@ -111,7 +122,7 @@ export async function licenseOK(env: Env, key: string | null, counters: CounterS
 }
 
 async function checkLicense(req: Request, env: Env, counters: CounterStore): Promise<Response | null> {
-  const r = await licenseOK(env, req.headers.get("X-License-Key"), counters, req.headers.get("CF-Connecting-IP") ?? "unknown");
+  const r = await licenseOK(env, req.headers.get("X-License-Key"), counters, req.headers.get("CF-Connecting-IP") ?? "unknown", Date.now(), req.headers.get("X-License-Instance"));
   if (r === "limited") return fail(429, "too many wrong license keys, try again in a few minutes");
   return r ? null : noLicense();
 }
@@ -269,11 +280,12 @@ async function upload(req: Request, url: URL, env: Env, uuid: string, counters: 
 
   const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
   const key = `rl/${encodeURIComponent(ip)}/${Math.floor(now / 3_600_000)}`;
+  if (await burstLimited(env.RL_UPLOAD, `up/${ip}`)) return fail(429, "too many uploads, try again later");
   const used = await counters.get(key);
   if (used >= UPLOADS_PER_HOUR) return fail(429, "too many uploads, try again later");
 
-  const bytes = new Uint8Array(await req.arrayBuffer());
-  if (bytes.length > MAX_UPLOAD_BYTES) return fail(413, "too large (8 MB at most)");
+  const bytes = await readLimited(req, MAX_UPLOAD_BYTES);
+  if (!bytes) return fail(413, "too large (8 MB at most)");
   if (!startsWithJPEG(bytes)) return fail(415, "JPEG only");
   const name = `${uuid}.jpg`;
   const objectKey = `uploads/${name}`;
@@ -320,7 +332,7 @@ export async function handle(req: Request, env: Env, counters: CounterStore = ca
   if (up) return req.method === "PUT" ? upload(req, url, env, up[1], counters, now) : fail(405, "method not allowed");
 
   if (path === "/feedback") return req.method === "POST" ? handleFeedback(req, env, counters, now) : fail(405, "method not allowed");
-  if (path === "/admin/feedback") return req.method === "GET" && (await adminAllowed(req, env)) ? listFeedback(env) : fail(404, "not found");
+  if (path === "/admin/feedback") return req.method === "GET" && (await adminAllowed(req, env)) ? listFeedback(env, url.searchParams.get("cursor")) : fail(404, "not found");
 
   if (path === "/admin/rotate-keys") return adminRotate(req, env);
 

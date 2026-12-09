@@ -147,7 +147,7 @@ async function runJob(env: WorkerEnv, row: Row, refreshes: Refreshes, deps: Requ
   }
   // Not valid any more (or not checkable): the job waits, it does not run.
   // Each job has its own "address" for the wrong-key counter, so rechecks of paused jobs never use up anyone else's allowance.
-  if (!licenseKey || (await licenseOK(env, licenseKey, deps.counters, "worker:" + row.id, now)) !== true) return pause(env, row, now);
+  if (!licenseKey || (await licenseOK(env, licenseKey, deps.counters, "worker:" + row.id, now, null, false)) !== true) return pause(env, row, now);
   if (row.state === "paused" && now > row.dueAt + LATE_AFTER_MS) return cancelLate(env, row, now);
   if (!(await claim(env, row, now))) return; // the Mac took it, or it was cancelled
 

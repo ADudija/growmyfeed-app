@@ -10,6 +10,20 @@ bucket_name = "growmyfeed-posts"
 # Secrets are never written here: TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, IG_APP_ID, IG_APP_SECRET
 # are set with `wrangler pages secret put <NAME> --project-name growmyfeed-auth`.
 #
+# Burst limits (atomic, per location). Cloudflare Pages may not accept ratelimit bindings; if it does, uncomment
+# (names must match web/functions/_lib/limits.ts; period is 10 or 60 seconds). Without them only the hourly counters apply.
+# [[unsafe.bindings]]
+# name = "RL_UPLOAD"
+# type = "ratelimit"
+# namespace_id = "1001"
+# simple = { limit = 10, period = 60 }
+# [[unsafe.bindings]]
+# name = "RL_FEEDBACK"
+# type = "ratelimit"
+# namespace_id = "1002"
+# simple = { limit = 3, period = 60 }
+# (same for RL_SCHEDULED_UPLOAD, 1003, and RL_LICENSE, 1004)
+#
 # Optional, not secret: TikTok's URL-prefix verification file for the picture address.
 # [vars]
 # TIKTOK_VERIFY_FILE = "tiktokAbC123.txt"

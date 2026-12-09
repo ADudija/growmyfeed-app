@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>GrowMyFeed</title>
+    <link>https://github.com/ADudija/growmyfeed-app/releases/latest/download/appcast.xml</link>
+    <description>GrowMyFeed updates</description>
+    <item>
+      <title>Version 0.1.0</title>
+      <pubDate>Wed, 09 Dec 2026 16:22:09 +0000</pubDate>
+      <sparkle:version>202612091626</sparkle:version>
+      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>15.4</sparkle:minimumSystemVersion>
+      <description><![CDATA[<ul><li>First public release.</li><li>Your own agent (Claude Code, Codex, OpenClaw or Hermes) writes TikTok and Instagram slideshows for your feed.</li><li>Swipe to approve or skip every draft; nothing posts without you.</li><li>Calendar, post reminders and Send to phone.</li><li>Send feedback and ideas from Settings › Feedback.</li><li>Automatic updates.</li></ul>]]></description>
+      <enclosure url="https://github.com/ADudija/growmyfeed-app/releases/download/v0.1.0/GrowMyFeed-0.1.0.dmg" length="8622991" type="application/octet-stream" sparkle:edSignature="C1q0OXhdgoGLKcDbtt24NCavv0rkZeOztw6pYYnWQarKgjcU230gEYWoc83tUCdcuA9nvp2Fyw4/qaTdD1/nBw=="/>
+
+    </item>
+  </channel>
+</rss>

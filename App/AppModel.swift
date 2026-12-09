@@ -906,7 +906,10 @@ final class AppModel {
     func writeStoreSettings() {
         var json: [String: Any] = ["imageFolder": imageFolderPath ?? "", "pinterest": settings.pinterest, "redraw": settings.redraw, "autoApprove": settings.autoApprove, "autoPost": settings.autoPost, "licensed": license.isActivated || !settings.onboarded]
         if let server = storeSettingsServer() { json["server"] = server }
-        if let key = settings.licenseKey, license.isActivated { json["licenseKey"] = key }
+        if let key = settings.licenseKey, license.isActivated {
+            json["licenseKey"] = key
+            if let instance = settings.licenseInstanceID { json["licenseInstance"] = instance }
+        }
         try? FileManager.default.createDirectory(at: store.root, withIntermediateDirectories: true)
         try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted])
             .write(to: store.root.appendingPathComponent("settings.json"), options: .atomic)
